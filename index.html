@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今天吃什么</title>
+<style>
+  :root {
+    --bg: #f7f1e8;
+    --panel: #fffdf9;
+    --ink: #3d2f25;
+    --muted: #9a8878;
+    --line: #e9dfd2;
+    --accent: #e8873a;
+    --accent-dark: #c66d26;
+    --chip: #fdf3e6;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -100px, #fff8ec, var(--bg));
+    color: var(--ink);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 760px;
+    padding: 28px 22px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header p { margin: 6px 2px 0; color: var(--muted); font-size: 14px; }
+
+  .pick-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 26px 22px 22px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(120, 85, 40, .08);
+  }
+  #pick {
+    min-height: 78px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: color .2s;
+  }
+  #pick.spinning { color: var(--accent); }
+  #pick.idle { color: #c7b7a6; font-size: 22px; font-weight: 500; }
+  #pick .dish { animation: pop .35s ease; }
+  @keyframes pop {
+    0% { transform: scale(.8); opacity: .3; }
+    70% { transform: scale(1.08); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  #roll {
+    margin-top: 12px;
+    border: 0;
+    border-radius: 999px;
+    padding: 14px 36px;
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(180deg, #f19a51, var(--accent));
+    box-shadow: 0 6px 16px rgba(232, 135, 58, .35);
+    cursor: pointer;
+    transition: transform .08s, box-shadow .15s;
+  }
+  #roll:hover { box-shadow: 0 8px 20px rgba(232, 135, 58, .45); }
+  #roll:active { transform: translateY(1px) scale(.985); }
+  #roll:disabled { opacity: .55; cursor: default; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 20px;
+  }
+  .panel h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: .5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .panel h2 .count { font-weight: 400; font-size: 13px; }
+
+  .dishes { display: flex; flex-wrap: wrap; gap: 10px; min-height: 24px; }
+  .dish-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--chip);
+    border: 1px solid #f0dcc2;
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 8px 8px 8px 16px;
+    font-size: 16px;
+  }
+  .dish-chip .del {
+    width: 24px; height: 24px;
+    border: 0; border-radius: 50%;
+    background: transparent;
+    color: #b79c86;
+    font-size: 18px; line-height: 1;
+    cursor: pointer;
+  }
+  .dish-chip .del:hover { background: #f4e3ce; color: #a1501e; }
+  .empty { color: var(--muted); font-size: 14px; }
+
+  .add-row { display: flex; gap: 10px; margin-top: 14px; }
+  #new-dish {
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 15px;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+  }
+  #new-dish:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(232,135,58,.15); }
+  #add-btn {
+    border: 0;
+    border-radius: 12px;
+    padding: 10px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    background: #f2e6d5;
+    cursor: pointer;
+  }
+  #add-btn:hover { background: #ecdcc6; }
+
+  .toast {
+    min-height: 20px;
+    font-size: 14px;
+    color: var(--accent-dark);
+    text-align: center;
+    transition: opacity .2s;
+  }
+  .recent { display: flex; flex-wrap: wrap; gap: 8px; }
+  .recent .r {
+    background: #f6efe5;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 14px;
+    color: #7b6753;
+  }
+  .recent .r.first { background: #fdebd6; color: #a85a1c; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🍜 今天吃什么</h1>
+    <p>把想吃的记下来，不知道吃什么的时候，让它替你挑一个。</p>
+  </header>
+
+  <section class="pick-card">
+    <div id="pick" class="idle">还没挑呢</div>
+    <button id="roll" type="button">🎲 今天吃什么</button>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <section class="panel">
+    <h2>我的菜单 <span class="count" id="count"></span></h2>
+    <div class="dishes" id="dishes"></div>
+    <div class="add-row">
+      <input id="new-dish" type="text" placeholder="加一道喜欢的菜，比如：红烧肉" maxlength="40" autocomplete="off">
+      <button id="add-btn" type="button">加上</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>最近三次推荐</h2>
+    <div class="recent" id="recent"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const $pick = document.getElementById('pick');
+  const $roll = document.getElementById('roll');
+  const $dishes = document.getElementById('dishes');
+  const $count = document.getElementById('count');
+  const $recent = document.getElementById('recent');
+  const $toast = document.getElementById('toast');
+  const $input = document.getElementById('new-dish');
+  const $add = document.getElementById('add-btn');
+
+  let state = { dishes: [], recent: [] };
+  let spinning = false;
+  let toastTimer = null;
+
+  function toast(text) {
+    $toast.textContent = text || '';
+    clearTimeout(toastTimer);
+    if (text) toastTimer = setTimeout(() => { $toast.textContent = ''; }, 3000);
+  }
+
+  function render() {
+    const dishes = state.dishes || [];
+    const recent = state.recent || [];
+    $count.textContent = dishes.length ? `${dishes.length} 道` : '';
+    $dishes.innerHTML = '';
+    if (!dishes.length) {
+      const e = document.createElement('span');
+      e.className = 'empty';
+      e.textContent = '菜单还是空的 —— 先加几道喜欢的菜吧。';
+      $dishes.appendChild(e);
+    } else {
+      for (const name of dishes) {
+        const chip = document.createElement('span');
+        chip.className = 'dish-chip';
+        const label = document.createElement('span');
+        label.textContent = name;
+        const del = document.createElement('button');
+        del.className = 'del';
+        del.type = 'button';
+        del.title = '删掉';
+        del.textContent = '×';
+        del.addEventListener('click', () => act({ action: 'remove', name }));
+        chip.append(label, del);
+        $dishes.appendChild(chip);
+      }
+    }
+    $recent.innerHTML = '';
+    if (!recent.length) {
+      const e = document.createElement('span');
+      e.className = 'empty';
+      e.textContent = '还没有推荐过。';
+      $recent.appendChild(e);
+    } else {
+      recent.slice(0, 3).forEach((name, i) => {
+        const r = document.createElement('span');
+        r.className = 'r' + (i === 0 ? ' first' : '');
+        r.textContent = name;
+        $recent.appendChild(r);
+      });
+    }
+    if (!state.dishes.length) {
+      $pick.className = 'idle';
+      $pick.textContent = '还没挑呢';
+    }
+  }
+
+  async function act(body) {
+    try {
+      const res = await fetch('/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (data.state) { state = data.state; render(); }
+      if (!data.ok) { toast(data.message || '没成'); }
+      return data;
+    } catch (e) {
+      toast('连不上小灵');
+      return null;
+    }
+  }
+
+  async function refresh() {
+    try {
+      const res = await fetch('/state', { cache: 'no-store' });
+      if (!res.ok) return;
+      state = await res.json();
+      render();
+    } catch (e) { /* 页面服务还没起来，安静等下一轮 */ }
+  }
+
+  $add.addEventListener('click', async () => {
+    const name = $input.value.trim();
+    if (!name) { $input.focus(); return; }
+    const data = await act({ action: 'add', name });
+    if (data && data.ok) { $input.value = ''; toast(data.message); $input.focus(); }
+  });
+  $input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { $add.click(); }
+  });
+
+  $roll.addEventListener('click', async () => {
+    if (spinning) return;
+    if (!state.dishes || !state.dishes.length) { toast('菜单是空的，先加几道菜'); return; }
+    spinning = true;
+    $roll.disabled = true;
+    $pick.className = 'spinning';
+    const data = await act({ action: 'recommend' });
+    if (!data || !data.ok) {
+      spinning = false; $roll.disabled = false;
+      if (data && data.state) { state = data.state; render(); }
+      if (data && data.message) toast(data.message);
+      return;
+    }
+    // 在菜单里快速转一会儿，最后停在推荐的那道上
+    const pool = data.state.dishes;
+    const started = Date.now();
+    const tick = () => {
+      const elapsed = Date.now() - started;
+      if (elapsed > 900) {
+        $pick.innerHTML = '';
+        const span = document.createElement('span');
+        span.className = 'dish';
+        span.textContent = data.pick;
+        $pick.appendChild(span);
+        $pick.className = '';
+        spinning = false;
+        $roll.disabled = false;
+        return;
+      }
+      $pick.textContent = pool[Math.floor(Math.random() * pool.length)];
+      setTimeout(tick, 70 + Math.max(0, elapsed / 900) * 160);
+    };
+    tick();
+  });
+
+  render();
+  refresh();
+  setInterval(() => { if (!spinning) refresh(); }, 2000);
+})();
+</script>
+</body>
+</html>

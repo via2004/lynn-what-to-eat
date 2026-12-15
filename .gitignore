@@ -1,0 +1,12 @@
+# 运行期数据：菜单与最近推荐；不进版本，重启原地保留
+runtime/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.uv-cache/
+
+# install marker: per-machine, written by `moss nodes install`
+.installed
